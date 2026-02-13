@@ -17,6 +17,9 @@ spec:
     metadata:
       labels:
         app: shipping-service
+      annotations:
+        sidecar.istio.io/inject: 'true'
+        traffic.sidecar.istio.io/excludeOutboundPorts: '5672'
     spec:
       # initContainers berjalan SEBELUM container utama
       # Digunakan untuk memastikan RabbitMQ sudah siap menerima koneksi

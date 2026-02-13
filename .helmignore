@@ -35,3 +35,9 @@ build_push_image.sh
 Dockerfile
 package.json
 package-lock.json
+
+# Istio files
+istio-*/
+istio-*.tar.gz
+istioctl
+

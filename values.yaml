@@ -78,3 +78,13 @@ shippingService:
   env:
     # Port tempat Express.js berjalan
     PORT: '3001'
+
+# =============================================
+# Konfigurasi Istio Service Mesh
+# =============================================
+istio:
+  enabled: true
+  gateway:
+    name: async-gateway
+  virtualService:
+    name: order-route

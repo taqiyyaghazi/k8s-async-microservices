@@ -17,6 +17,10 @@ spec:
     metadata:
       labels:
         app: order-service
+      annotations:
+        sidecar.istio.io/inject: 'true'
+        # Exclude RabbitMQ port (5672) from Istio interception just in case of compatibility issues
+        traffic.sidecar.istio.io/excludeOutboundPorts: '5672'
     spec:
       # initContainers berjalan SEBELUM container utama
       # Digunakan untuk memastikan RabbitMQ sudah siap menerima koneksi

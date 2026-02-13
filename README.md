@@ -27,6 +27,45 @@ Sebelum menginstall chart ini, pastikan Anda telah memiliki:
 
 ## Instalasi Chart
 
+### 1. Persiapan Istio (Service Mesh)
+
+Chart ini menggunakan Istio Service Mesh. Jika belum terinstall, ikuti langkah berikut:
+
+**1. Download & Install `istioctl`**
+
+```bash
+# Download versi terbaru
+curl -L https://istio.io/downloadIstio | sh -
+
+# Masuk ke direktori hasil download (sesuaikan version-nya)
+cd istio-*
+
+# Tambahkan ke PATH (opsional, untuk sesi terminal ini)
+export PATH=$PWD/bin:$PATH
+
+# Kembali ke root project
+cd ..
+```
+
+**2. Install Istio ke Cluster**
+
+```bash
+# Install profil demo (lengkap dengan ingress gateway)
+istioctl install --set profile=demo -y
+
+# Aktifkan auto-injection sidecar pada namespace default
+kubectl label namespace default istio-injection=enabled --overwrite
+```
+
+**3. Verifikasi Instalasi**
+Pastikan pod Istio sudah running:
+
+```bash
+kubectl get pods -n istio-system
+```
+
+### 2. Deploy Aplikasi
+
 Untuk menginstall chart dengan nama release `async-app`:
 
 ```bash
@@ -44,18 +83,40 @@ REVISION: 1
 TEST SUITE: None
 ```
 
-## Uninstall Chart
+## Cleanup (Hapus Resource)
 
-Untuk menghapus instalasi:
+Untuk membersihkan semua resource yang telah dibuat:
+
+**1. Hapus Aplikasi**
 
 ```bash
 helm uninstall async-app
 ```
 
-Data persisten RabbitMQ (PVC) tidak otomatis terhapus untuk keamanan data. Untuk menghapusnya secara manual:
+**2. Hapus Data Persisten (PVC)**
 
 ```bash
 kubectl delete pvc -l app=rabbitmq
+```
+
+**3. Hapus Istio**
+
+```bash
+# Uninstall Istio dari cluster
+istioctl uninstall --purge -y
+
+# Hapus namespace istio-system
+kubectl delete namespace istio-system
+
+# Hapus label injection dari namespace default
+kubectl label namespace default istio-injection-
+```
+
+**4. Hapus File Lokal (Opsional)**
+Jika Anda mendownload Istio di folder ini:
+
+```bash
+rm -rf istio-*
 ```
 
 ## Konfigurasi (Values)
@@ -98,9 +159,21 @@ Parameter berikut dapat dikonfigurasi melalui file `values.yaml` atau menggunaka
 
 Secara default, aplikasi diekspos menggunakan `NodePort` pada port berikut di localhost (jika menggunakan Docker Desktop/OrbStack):
 
+### Via NodePort (Localhost)
+
 - **Order Service**: `http://localhost:30000`
 - **Shipping Service**: `http://localhost:30001`
 - **RabbitMQ Management UI**: `http://localhost:31672` (Login: `guest` / `guest`)
+
+### Via Istio Ingress Gateway
+
+Anda dapat mengakses melalui gateway (LoadBalancer IP). Cek IP Gateway:
+
+```bash
+kubectl get svc istio-ingressgateway -n istio-system
+```
+
+Akses endpoint: `http://<EXTERNAL-IP>/order`
 
 ## Uji Coba
 

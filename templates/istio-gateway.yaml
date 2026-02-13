@@ -1,0 +1,44 @@
+{{- if .Values.istio.enabled }}
+# Gateway Istio: Entry point traffic masuk ke service mesh
+apiVersion: networking.istio.io/v1alpha3
+kind: Gateway
+metadata:
+  name: {{ .Values.istio.gateway.name }}
+  labels:
+    app: {{ .Values.istio.gateway.name }}
+spec:
+  # Selector: menggunakan ingress gateway default Istio
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*"
+---
+# VirtualService: Aturan routing traffic
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: {{ .Values.istio.virtualService.name }}
+  labels:
+    app: {{ .Values.istio.virtualService.name }}
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - {{ .Values.istio.gateway.name }}
+  http:
+    # Rule 1: Match URI exact /order
+    - match:
+        - uri:
+            exact: /order
+      route:
+        - destination:
+            # Mengarahkan ke service Kubernetes order-service pada port container (3000)
+            host: order-service
+            port:
+              number: {{ .Values.orderService.service.port }}
+{{- end }}

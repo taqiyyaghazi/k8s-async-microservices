@@ -20,3 +20,9 @@ docker-compose.override.yml
 # Helm
 charts/
 *.tgz
+
+
+# Istio files
+istio-*/
+istio-*.tar.gz
+istioctl
