@@ -1,0 +1,37 @@
+# Patterns to ignore when packaging Helm charts.
+# Lines starting with ! are negations (i.e. include).
+
+# Common VCS directories
+.git/
+.gitignore
+.gitattributes
+.gitmodules
+
+# Helm internal files
+.helmignore
+
+# OS generated files
+.DS_Store
+.Thumbs.db
+
+# Editor/IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Dependency directories
+node_modules/
+
+# Local environment files
+.env
+.env.*
+
+# CI/CD configs (optional, usually not needed in the packaged chart)
+.github/
+.circleci/
+build_push_image.sh
+Dockerfile
+package.json
+package-lock.json
