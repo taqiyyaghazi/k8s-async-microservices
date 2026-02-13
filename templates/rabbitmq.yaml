@@ -1,0 +1,96 @@
+# Headless Service untuk StatefulSet RabbitMQ
+# clusterIP: None menjadikan ini Headless Service
+# sehingga setiap pod memiliki DNS stabil (rabbitmq-0.rabbitmq)
+apiVersion: v1
+kind: Service
+metadata:
+  # Nama service — digunakan sebagai hostname untuk koneksi AMQP
+  name: {{ .Values.rabbitmq.name }}
+  labels:
+    app: {{ .Values.rabbitmq.name }}
+spec:
+  # Headless Service: tidak memiliki IP cluster
+  # Diperlukan oleh StatefulSet untuk DNS resolution per-pod
+  clusterIP: None
+  ports:
+    # Port AMQP untuk komunikasi messaging
+    - port: {{ .Values.rabbitmq.service.amqpPort }}
+      name: amqp
+    # Port Management UI (dashboard web)
+    - port: {{ .Values.rabbitmq.service.managementPort }}
+      name: management
+  # Selector: forward traffic ke pod dengan label app: rabbitmq
+  selector:
+    app: {{ .Values.rabbitmq.name }}
+---
+# NodePort Service untuk mengakses RabbitMQ Management UI dari luar cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.rabbitmq.name }}-management
+  labels:
+    app: {{ .Values.rabbitmq.name }}
+spec:
+  # NodePort membuka akses dari luar cluster
+  type: {{ .Values.rabbitmq.service.type }}
+  ports:
+    - port: {{ .Values.rabbitmq.service.managementPort }}
+      targetPort: {{ .Values.rabbitmq.service.managementPort }}
+      # Port yang bisa diakses dari luar (http://localhost:31672)
+      nodePort: {{ .Values.rabbitmq.service.managementNodePort }}
+      name: management
+  selector:
+    app: {{ .Values.rabbitmq.name }}
+---
+# StatefulSet untuk RabbitMQ
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.rabbitmq.name }}
+spec:
+  # serviceName menghubungkan StatefulSet dengan Headless Service
+  serviceName: {{ .Values.rabbitmq.name }}
+  # Jumlah replika pod
+  replicas: {{ .Values.rabbitmq.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.rabbitmq.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.rabbitmq.name }}
+    spec:
+      containers:
+        - name: {{ .Values.rabbitmq.name }}
+          # Image Docker RabbitMQ dengan plugin management aktif
+          image: "{{ .Values.rabbitmq.image.repository }}:{{ .Values.rabbitmq.image.tag }}"
+          ports:
+            # Port AMQP untuk komunikasi messaging
+            - containerPort: {{ .Values.rabbitmq.service.amqpPort }}
+              name: amqp
+            # Port Management UI
+            - containerPort: {{ .Values.rabbitmq.service.managementPort }}
+              name: management
+          env:
+            # Username default untuk login RabbitMQ
+            - name: RABBITMQ_DEFAULT_USER
+              value: {{ .Values.rabbitmq.auth.username | quote }}
+            # Password default untuk login RabbitMQ
+            - name: RABBITMQ_DEFAULT_PASS
+              value: {{ .Values.rabbitmq.auth.password | quote }}
+          # Mount volume untuk menyimpan data RabbitMQ secara persisten
+          volumeMounts:
+            - name: rabbitmq-data
+              mountPath: /var/lib/rabbitmq
+  # Template PVC: otomatis dibuat per-pod oleh StatefulSet
+  volumeClaimTemplates:
+    - metadata:
+        name: rabbitmq-data
+      spec:
+        # ReadWriteOnce: hanya bisa di-mount oleh satu pod
+        accessModes: ["ReadWriteOnce"]
+        # StorageClass yang tersedia di cluster
+        storageClassName: {{ .Values.rabbitmq.persistence.storageClassName }}
+        resources:
+          requests:
+            storage: {{ .Values.rabbitmq.persistence.storage }}

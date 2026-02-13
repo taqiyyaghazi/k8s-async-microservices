@@ -1,0 +1,17 @@
+# Versi API Helm chart
+apiVersion: v2
+
+# Nama chart
+name: async-comm
+
+# Deskripsi chart
+description: Helm chart untuk deploy order-service, shipping-service, dan RabbitMQ di Kubernetes
+
+# Tipe chart: application
+type: application
+
+# Versi chart
+version: 1.0.0
+
+# Versi aplikasi yang dideploy
+appVersion: '1.0.0'

@@ -1,0 +1,70 @@
+# Deployment untuk Order Service
+# Deployment mengelola pod stateless secara deklaratif
+# dan memastikan jumlah pod yang diinginkan selalu berjalan
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  labels:
+    app: order-service
+spec:
+  # Jumlah replika pod yang dijalankan
+  replicas: {{ .Values.orderService.replicaCount }}
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      # initContainers berjalan SEBELUM container utama
+      # Digunakan untuk memastikan RabbitMQ sudah siap menerima koneksi
+      initContainers:
+        - name: wait-for-rabbitmq
+          # Image ringan untuk menjalankan perintah shell sederhana
+          image: busybox:1.36
+          # Loop cek koneksi TCP ke RabbitMQ setiap 3 detik
+          # Pod utama tidak akan start sampai RabbitMQ siap
+          command:
+            - sh
+            - -c
+            - "until nc -z {{ .Values.rabbitmq.name }} {{ .Values.rabbitmq.service.amqpPort }}; do echo 'Waiting for RabbitMQ...'; sleep 3; done; echo 'RabbitMQ is ready!'"
+      containers:
+        - name: order-service
+          # Image dari GitHub Container Registry (GHCR)
+          image: '{{ .Values.orderService.image.repository }}:{{ .Values.orderService.image.tag }}'
+          # Always: selalu pull image terbaru saat pod dibuat
+          imagePullPolicy: {{ .Values.orderService.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.orderService.service.port }}
+          # Environment variables
+          env:
+            # PORT: port tempat Express.js server berjalan
+            - name: PORT
+              value: {{ .Values.orderService.env.PORT | quote }}
+            # AMQP_URL: URL koneksi ke RabbitMQ
+            # Menggunakan nama Service Kubernetes sebagai hostname
+            - name: AMQP_URL
+              value: 'amqp://{{ .Values.rabbitmq.auth.username }}:{{ .Values.rabbitmq.auth.password }}@{{ .Values.rabbitmq.name }}:{{ .Values.rabbitmq.service.amqpPort }}'
+---
+# Service untuk mengekspos order-service ke luar cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  labels:
+    app: order-service
+spec:
+  # NodePort membuat service dapat diakses dari luar cluster
+  type: {{ .Values.orderService.service.type }}
+  ports:
+    # port: port service di dalam cluster
+    - port: {{ .Values.orderService.service.port }}
+      # targetPort: port pada container yang dituju
+      targetPort: {{ .Values.orderService.service.port }}
+      # nodePort: port akses dari luar (http://localhost:30000)
+      nodePort: {{ .Values.orderService.service.nodePort }}
+  # Forward traffic ke pod dengan label app: order-service
+  selector:
+    app: order-service

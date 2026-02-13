@@ -1,0 +1,80 @@
+# =============================================
+# Konfigurasi RabbitMQ
+# =============================================
+rabbitmq:
+  # Nama resource RabbitMQ
+  name: rabbitmq
+  # Jumlah replika pod RabbitMQ
+  replicas: 1
+  # Image Docker yang digunakan
+  image:
+    repository: rabbitmq
+    tag: 3-management
+  # Kredensial default RabbitMQ
+  auth:
+    username: guest
+    password: guest
+  # Konfigurasi Service
+  service:
+    # Tipe service untuk management UI
+    type: NodePort
+    # Port AMQP untuk komunikasi messaging
+    amqpPort: 5672
+    # Port Management UI
+    managementPort: 15672
+    # NodePort untuk akses management UI dari luar cluster
+    managementNodePort: 31672
+  # Konfigurasi Persistent Storage
+  persistence:
+    # StorageClass yang digunakan
+    storageClassName: local-path
+    # Ukuran penyimpanan
+    storage: 1Gi
+
+# =============================================
+# Konfigurasi Order Service
+# =============================================
+orderService:
+  # Jumlah replika pod
+  replicaCount: 1
+  # Image Docker dari GitHub Container Registry
+  image:
+    repository: ghcr.io/taqiyyaghazi/order-service
+    tag: latest
+    # Always: selalu pull image terbaru
+    pullPolicy: Always
+  # Konfigurasi Service
+  service:
+    type: NodePort
+    # Port aplikasi Express.js
+    port: 3000
+    # NodePort untuk akses dari luar cluster
+    nodePort: 30000
+  # Environment variables
+  env:
+    # Port tempat Express.js berjalan
+    PORT: '3000'
+
+# =============================================
+# Konfigurasi Shipping Service
+# =============================================
+shippingService:
+  # Jumlah replika pod
+  replicaCount: 1
+  # Image Docker dari GitHub Container Registry
+  image:
+    repository: ghcr.io/taqiyyaghazi/shipping-service
+    tag: latest
+    # Always: selalu pull image terbaru
+    pullPolicy: Always
+  # Konfigurasi Service
+  service:
+    type: NodePort
+    # Port aplikasi Express.js
+    port: 3001
+    # NodePort untuk akses dari luar cluster
+    nodePort: 30001
+  # Environment variables
+  env:
+    # Port tempat Express.js berjalan
+    PORT: '3001'
